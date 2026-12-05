@@ -5,6 +5,12 @@ import type { LinearParams, Point } from "../types";
 type ChartProps = {
   width: number;
   height: number;
+  limits: {
+    xMin: number;
+    xMax: number;
+    yMin: number;
+    yMax: number;
+  };
   data: Point[];
   fit?: LinearParams;
   error?: number;
@@ -12,11 +18,15 @@ type ChartProps = {
 
 const MARGIN = { top: 30, right: 30, bottom: 50, left: 50 };
 
-const Chart = ({ width, height, data, fit, error }: ChartProps) => {
+const Chart = ({ width, height, limits, data, fit, error }: ChartProps) => {
   const boundsWidth = width - MARGIN.right - MARGIN.left;
   const boundsHeight = height - MARGIN.top - MARGIN.bottom;
-  const xScale = scaleLinear().domain([0, 10]).range([0, boundsWidth]);
-  const yScale = scaleLinear().domain([0, 10]).range([boundsHeight, 0]);
+  const xScale = scaleLinear()
+    .domain([limits.xMin, limits.xMax])
+    .range([0, boundsWidth]);
+  const yScale = scaleLinear()
+    .domain([limits.yMin, limits.yMax])
+    .range([boundsHeight, 0]);
 
   const allShapes = data.map((d, i) => {
     return (
@@ -36,17 +46,25 @@ const Chart = ({ width, height, data, fit, error }: ChartProps) => {
 
   const fitLine = () => {
     if (fit) {
-      const x1 = 0;
-      let x2 = 10;
-      const y1 = fit.intercept;
-      let y2 = 10 * fit.slope + fit.intercept;
+      let x1 = limits.xMin;
+      let x2 = limits.xMax;
+      let y1 = limits.xMin * fit.slope + fit.intercept;
+      let y2 = limits.xMax * fit.slope + fit.intercept;
 
-      if (y2 < 0) {
-        y2 = 0;
-        x2 = -fit.intercept / fit.slope;
-      } else if (y2 > 10) {
-        y2 = 10;
-        x2 = (10 - fit.intercept) / fit.slope;
+      if (y1 < limits.yMin) {
+        y1 = limits.yMin;
+        x1 = (limits.yMin - fit.intercept) / fit.slope;
+      } else if (y1 > limits.yMax) {
+        y1 = limits.yMax;
+        x1 = (limits.yMax - fit.intercept) / fit.slope;
+      }
+
+      if (y2 < limits.yMin) {
+        y2 = limits.yMin;
+        x2 = (limits.yMin - fit.intercept) / fit.slope;
+      } else if (y2 > limits.yMax) {
+        y2 = limits.yMax;
+        x2 = (limits.yMax - fit.intercept) / fit.slope;
       }
 
       return (
@@ -56,7 +74,7 @@ const Chart = ({ width, height, data, fit, error }: ChartProps) => {
           y1={yScale(y1)}
           y2={yScale(y2)}
           stroke="var(--text-h)"
-          strokeWidth={2}
+          strokeWidth={1.5}
         />
       );
     }
@@ -73,11 +91,14 @@ const Chart = ({ width, height, data, fit, error }: ChartProps) => {
                 x1={xScale(d.x)}
                 x2={xScale(d.x)}
                 y1={yScale(
-                  Math.min(Math.max(0, fit.slope * d.x + fit.intercept), 10),
+                  Math.min(
+                    Math.max(limits.yMin, fit.slope * d.x + fit.intercept),
+                    limits.yMax,
+                  ),
                 )}
                 y2={yScale(d.y)}
                 className="error"
-              ></line>
+              />
             );
           })}
         </>
@@ -95,9 +116,9 @@ const Chart = ({ width, height, data, fit, error }: ChartProps) => {
             transform={`translate(${[MARGIN.left, MARGIN.top].join(",")})`}
             overflow={"visible"}
           >
-            <YAxis scale={yScale} pixelsPerTick={30} />
+            <YAxis scale={yScale} pixelsPerTick={60} />
             <g transform={`translate(0, ${boundsHeight})`}>
-              <XAxis scale={xScale} pixelsPerTick={30} />
+              <XAxis scale={xScale} pixelsPerTick={60} />
             </g>
             {allShapes}
             {fit && fitLine()}

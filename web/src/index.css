@@ -170,6 +170,24 @@ code {
   }
 }
 
+.led-board {
+  padding: 1rem 3rem;
+  display: inline-block;
+  border-radius: 8px;
+}
+
+.dot-matrix-text {
+  font-family: "Arial Black", Impact, sans-serif;
+  font-size: 5rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
 #center {
   display: flex;
   flex-direction: column;
