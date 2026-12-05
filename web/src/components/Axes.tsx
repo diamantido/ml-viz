@@ -25,7 +25,7 @@ export const XAxis = ({ scale, pixelsPerTick }: AxisProps) => {
     <>
       {/* Main horizontal line */}
       <path
-        d={["M", range[0], 0, "L", range[1], 0].join(" ")}
+        d={`M ${range[0]} 0 L ${range[1]} 0`}
         fill="none"
         stroke="currentColor"
       />
@@ -59,7 +59,7 @@ export const YAxis = ({ scale, pixelsPerTick }: AxisProps) => {
     <>
       {/* Main vertical line */}
       <path
-        d={["M", 0, range[0], "L", 0, range[1]].join(" ")}
+        d={`M 0 ${range[0]} L 0 ${range[1]}`}
         fill="none"
         stroke="currentColor"
       />
