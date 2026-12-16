@@ -10,7 +10,10 @@ const Header = () => {
               <Link to="/">Home</Link>
             </li>
             <li>
-              <Link to="/linear-regression">Linear</Link>
+              <Link to="/linear-regression">Projects</Link>
+            </li>
+            <li>
+              <Link to="/resume">Resume</Link>
             </li>
           </ul>
         </nav>

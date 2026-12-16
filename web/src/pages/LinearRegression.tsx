@@ -13,7 +13,9 @@ interface DataButtonProps {
   };
   onUpdateData: (newData: Point[]) => void;
   onUpdateFit: (newFit: LinearParams) => void;
-  onUpdateError: (newError: number | undefined) => void;
+  onUpdateError: (newError: number) => void;
+  onUpdateAuto: (newAuto: boolean) => void;
+  onUpdateRunning: (newRunning: boolean) => void;
 }
 
 interface ErrorButtonProps {
@@ -41,6 +43,8 @@ const DataButton = ({
   onUpdateData,
   onUpdateFit,
   onUpdateError,
+  onUpdateAuto,
+  onUpdateRunning,
 }: DataButtonProps) => {
   return (
     <button
@@ -62,7 +66,9 @@ const DataButton = ({
         const intercept =
           Math.random() * (limits.yMax - limits.yMin) + limits.yMin;
         onUpdateFit({ slope: slope, intercept: intercept });
-        onUpdateError(undefined);
+        onUpdateError(-1);
+        onUpdateAuto(false);
+        onUpdateRunning(false);
       }}
     >
       Randomize
@@ -76,10 +82,7 @@ const ErrorButton = ({ onUpdateError, data, fit }: ErrorButtonProps) => {
       className="counter"
       onClick={() => {
         if (data && fit) {
-          let total = 0;
-          data.forEach((d, _) => {
-            total += (d.x * fit.slope + fit.intercept - d.y) ** 2;
-          });
+          const total = calculateError(data, fit);
           onUpdateError(total);
         }
       }}
@@ -99,7 +102,7 @@ const FitButton = ({
     <button
       className="counter"
       onClick={async () => {
-        if (auto && running) {
+        if (running) {
           onUpdateRunning(false);
         } else if (auto && !running) {
           onUpdateRunning(true);
@@ -142,64 +145,64 @@ const LogSlider = ({ min, max, initialValue, onChange }: StepSliderProps) => {
   );
 };
 
+const calculateError = (data: Point[], fit: LinearParams) => {
+  let total = 0;
+  data.forEach((d, _) => {
+    total += (d.x * fit.slope + fit.intercept - d.y) ** 2;
+  });
+  return total / data.length;
+};
+
 const LinearRegression = () => {
   const [data, setData] = useState<Point[]>([]);
   const [fit, setFit] = useState<LinearParams>({ slope: 0, intercept: 0 });
-  const [error, setError] = useState<number>();
+  const [error, setError] = useState<number>(-1);
   const [step, setStep] = useState<number>(1);
   const [auto, setAuto] = useState<boolean>(false);
   const [running, setRunning] = useState<boolean>(false);
 
   const limits = { xMin: 0, xMax: 10, yMin: 0, yMax: 100 };
 
-  const stepFit = async () => {
-    if (data && fit) {
-      let { slope, intercept } = fit;
-      let dm = 0;
-      let db = 0;
-      data.forEach((d, _) => {
-        dm +=
-          2 * fit.slope * d.x ** 2 + 2 * d.x * fit.intercept - 2 * d.x * d.y;
-        db += 2 * fit.slope * d.x + 2 * fit.intercept - 2 * d.y;
-      });
-      slope -= step * dm;
-      intercept -= step * db;
-      setFit({
-        slope: slope,
-        intercept: intercept,
-      });
-      let total = 0;
-      data.forEach((d, _) => {
-        total += (d.x * slope + intercept - d.y) ** 2;
-      });
-      setError(total);
-      return { dm: dm, db: db, total: total };
-    } else {
-      return { dm: 0, db: 0, total: error };
-    }
+  const stepFit = (currFit: LinearParams) => {
+    let { slope, intercept } = currFit;
+    let dm = 0;
+    let db = 0;
+    data.forEach((d, _) => {
+      dm += 2 * slope * d.x ** 2 + 2 * d.x * intercept - 2 * d.x * d.y;
+      db += 2 * slope * d.x + 2 * intercept - 2 * d.y;
+    });
+    slope -= step * dm;
+    intercept -= step * db;
+    return { dm: dm, db: db };
   };
 
   useEffect(() => {
-    if (auto) {
+    if (auto && running) {
       const autoTimer = setInterval(async () => {
-        console.log("firing...");
-        const { dm, db, total } = await stepFit();
-        setFit((prev) => ({
-          ...prev,
-          slope: prev.slope - dm * step,
-          intercept: prev.intercept - db * step,
-        }));
-        setError(total);
-        if (Math.abs(dm) < 0.1) {
+        const currFit = fit;
+        setFit((prev) => {
+          const currFit = stepFit(prev);
+          return {
+            slope: prev.slope - step * currFit.dm,
+            intercept: prev.intercept - step * currFit.db,
+          };
+        });
+        const deltaError =
+          error >= 0
+            ? error - calculateError(data, currFit)
+            : calculateError(data, currFit);
+        setError((prev) => (prev <= 0 ? deltaError : prev - deltaError));
+        if (deltaError < 0.1) {
           setAuto(false);
+          setRunning(false);
         }
-      }, 200);
+      }, 100);
 
       return () => {
         clearInterval(autoTimer);
       };
     }
-  }, [auto]);
+  }, [running, step]);
 
   return (
     <div>
@@ -219,7 +222,7 @@ const LinearRegression = () => {
             <div className="flex flex-col gap-1">
               <span>Slope: {fit?.slope.toFixed(3)}</span>
               <span>Intercept: {fit?.intercept.toFixed(3)}</span>
-              <span>Error: {error?.toFixed(3)}</span>
+              <span>Error: {error < 0 ? 0 : error.toFixed(3)}</span>
               <span>Auto? {String(auto)} </span>
             </div>
             <div className="flex flex-col gap-1">
@@ -237,6 +240,8 @@ const LinearRegression = () => {
                 onUpdateData={(newData) => setData(newData)}
                 onUpdateFit={(newFit) => setFit(newFit)}
                 onUpdateError={(newError) => setError(newError)}
+                onUpdateAuto={(newAuto) => setAuto(newAuto)}
+                onUpdateRunning={(newRunning) => setRunning(newRunning)}
               />
               <ErrorButton
                 data={data}
@@ -247,12 +252,25 @@ const LinearRegression = () => {
                 auto={auto}
                 running={running}
                 onUpdateRunning={(newRunning) => setRunning(newRunning)}
-                stepFit={() => stepFit()}
+                stepFit={() => {
+                  const { dm, db } = stepFit(fit);
+                  setFit((prev) => ({
+                    slope: prev.slope - dm * step,
+                    intercept: prev.intercept - db * step,
+                  }));
+                  const total = calculateError(data, fit);
+                  setError((prev) =>
+                    prev >= 0 ? prev - (prev - total) : total,
+                  );
+                }}
               />
               <button
                 role="switch"
                 aria-checked={auto}
-                onClick={() => setAuto(!auto)}
+                disabled={!(data && fit)}
+                onClick={() => {
+                  setAuto(!auto);
+                }}
                 className={`relative inline-flex w-11 h-6 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
                   auto ? "bg-(--accent)" : "bg-gray-200"
                 }`}

@@ -1,15 +1,24 @@
 @import "tailwindcss";
 
+@theme {
+  --color-carbon: #1c1c1c;
+  --color-charcoal: #5a5a5a;
+  --color-alabaster: #daddd8;
+  --color-linen: #ecebe4;
+  --color-platinum: #eef0f2;
+  --color-ghost: #fafaff;
+}
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
+  --text: var(--color-charcoal);
+  --text-h: var(--color-carbon);
+  --bg: var(--color-ghost);
+  --border: var(--color-platinum);
+  --code-bg: var(--color-alabaster);
+  --accent: var(--color-carbon);
+  --accent-bg: var(--alabaster);
+  --accent-border: var(--charcoal);
+  --social-bg: var(--color-linen);
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
 
@@ -34,15 +43,15 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
+    --text: var(--color-platinum);
+    --text-h: var(--color-ghost);
+    --bg: var(--color-carbon);
+    --border: var(--color-charcoal);
+    --code-bg: var(--color-charcoal);
+    --accent: var(--color-ghost);
+    --accent-bg: var(--color-charcoal);
+    --accent-border: var(--color-platinum);
+    --social-bg: var(--color-charcoal);
     --shadow:
       rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
   }
@@ -353,6 +362,16 @@ nav {
       stroke: var(--accent-border);
       stroke-width: 1;
       stroke-dasharray: 5, 5;
+    }
+  }
+}
+
+#resume {
+  section {
+    margin: 1em 0.5em;
+    padding: 0em 1em;
+    h2 {
+      margin-bottom: 0.25em;
     }
   }
 }
