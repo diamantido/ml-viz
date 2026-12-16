@@ -122,7 +122,7 @@ const Chart = ({ width, height, limits, data, fit, error }: ChartProps) => {
             </g>
             {allShapes}
             {fit && fitLine()}
-            {error && errorLines()}
+            {error && error > 0 && errorLines()}
           </g>
         </svg>
       </div>
